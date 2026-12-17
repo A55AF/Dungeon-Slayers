@@ -125,26 +125,26 @@ public static class DungeonDecor
         Box(pillar, "Top", DungeonMaterials.Pillar, new Vector3(0f, 5.8f, 0f), new Vector3(1.7f, 0.4f, 1.7f));
     }
 
-    /// <summary>A wall torch: iron bracket, wooden stick, glowing flame and a flickering light.</summary>
+    /// <summary>
+    /// A wall torch: an iron plate on the wall, an arm holding a ring, and a wooden stick
+    /// with a burnt tip and a fire on top. Local +Z points away from the wall.
+    /// </summary>
     static void Torch(Transform parent, Vector3 at, Vector3 awayFromWall)
     {
         Transform torch = Empty(parent, "Torch", at);
         torch.localRotation = Quaternion.LookRotation(awayFromWall);
 
-        Box(torch, "Bracket", DungeonMaterials.Iron, new Vector3(0f, -0.1f, 0.05f), new Vector3(0.12f, 0.12f, 0.35f), false);
-        GameObject stick = Cylinder(torch, "Stick", DungeonMaterials.Wood, new Vector3(0f, 0.1f, 0.25f), 0.1f, 0.6f, false);
-        stick.transform.localRotation = Quaternion.Euler(20f, 0f, 0f);
-        Sphere(torch, "Flame", DungeonMaterials.Flame, new Vector3(0f, 0.45f, 0.35f), 0.22f, false);
+        Box(torch, "Wall Plate", DungeonMaterials.Iron, new Vector3(0f, -0.15f, -0.22f), new Vector3(0.2f, 0.3f, 0.04f), false);
+        Box(torch, "Arm", DungeonMaterials.Iron, new Vector3(0f, -0.2f, -0.05f), new Vector3(0.04f, 0.04f, 0.32f), false);
+        Cylinder(torch, "Ring", DungeonMaterials.Iron, new Vector3(0f, -0.18f, 0.1f), 0.13f, 0.08f, false);
 
-        Light light = new GameObject("Torch Light").AddComponent<Light>();
-        light.transform.SetParent(torch, false);
-        light.transform.localPosition = new Vector3(0f, 0.5f, 0.6f);
-        light.type = LightType.Point;
-        light.color = new Color(1f, 0.62f, 0.3f);
-        light.range = 10f;
-        light.intensity = 1.8f;
-        light.renderMode = LightRenderMode.ForcePixel; // always lit per pixel, so every torch shows
-        light.gameObject.AddComponent<TorchFlicker>();
+        // The stick leans 15 degrees away from the wall; its burnt tip sits at the top.
+        GameObject stick = Cylinder(torch, "Stick", DungeonMaterials.Wood, new Vector3(0f, 0f, 0.15f), 0.07f, 0.55f, false);
+        stick.transform.localRotation = Quaternion.Euler(15f, 0f, 0f);
+        GameObject tip = Cylinder(torch, "Burnt Tip", DungeonMaterials.Char, new Vector3(0f, 0.27f, 0.22f), 0.1f, 0.12f, false);
+        tip.transform.localRotation = Quaternion.Euler(15f, 0f, 0f);
+
+        DungeonFire.Fire(torch, new Vector3(0f, 0.33f, 0.24f), 1f, 1.8f, 10f);
     }
 
     static void CornerPile(Transform parent, Vector3 corner, System.Random random)
@@ -205,20 +205,14 @@ public static class DungeonDecor
             GameObject log = Cylinder(pit, "Log", DungeonMaterials.Wood, new Vector3(0f, 0.15f, 0f), 0.2f, 1.4f, false);
             log.transform.localRotation = Quaternion.Euler(0f, yaw, 90f);
         }
-        // Flames and the fire's light.
-        Sphere(pit, "Flame", DungeonMaterials.Flame, new Vector3(0f, 0.45f, 0f), 0.6f, false);
-        Sphere(pit, "Flame Top", DungeonMaterials.Flame, new Vector3(0.1f, 0.85f, 0f), 0.35f, false);
+        // Glowing coals under the logs.
+        for (int i = 0; i < 6; i++)
+        {
+            float angle = i * 60f * Mathf.Deg2Rad;
+            Sphere(pit, "Coal", DungeonMaterials.Coals, new Vector3(Mathf.Cos(angle) * 0.35f, 0.05f, Mathf.Sin(angle) * 0.35f), 0.22f, false);
+        }
 
-        Light light = new GameObject("Fire Light").AddComponent<Light>();
-        light.transform.SetParent(pit, false);
-        light.transform.localPosition = new Vector3(0f, 1.3f, 0f);
-        light.type = LightType.Point;
-        light.color = new Color(1f, 0.55f, 0.25f);
-        light.range = 12f;
-        light.renderMode = LightRenderMode.ForcePixel;
-        TorchFlicker flicker = light.gameObject.AddComponent<TorchFlicker>();
-        flicker.baseIntensity = 2.4f;
-        flicker.flickerAmount = 0.6f;
+        DungeonFire.Fire(pit, new Vector3(0f, 0.2f, 0f), 2.5f, 2.4f, 12f);
     }
 
     static void Bench(Transform parent, Vector3 at, float yaw)
