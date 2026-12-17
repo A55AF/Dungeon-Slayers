@@ -58,6 +58,55 @@ public static class DungeonDecor
         if (isBossRoom) Throne(decor);
     }
 
+    /// <summary>
+    /// The safe starter room: a camp with a fire pit, benches, a weapon rack, and an anvil
+    /// that marks where the upgrade station will go later.
+    /// </summary>
+    public static void DecorateStarterRoom(Transform room, float size)
+    {
+        Transform decor = Empty(room, "Decor", Vector3.zero);
+        var random = new System.Random(7);
+        float wall = size / 2f - 0.25f;
+
+        // Torches: two on each side wall, two on the back wall, two beside the doorway.
+        foreach (float z in new[] { -3.5f, 3.5f })
+        {
+            Torch(decor, new Vector3(-wall, 3.2f, z), Vector3.right);
+            Torch(decor, new Vector3(wall, 3.2f, z), Vector3.left);
+        }
+        foreach (float x in new[] { -4.5f, 4.5f })
+        {
+            Torch(decor, new Vector3(x, 3.2f, -wall), Vector3.forward);
+            Torch(decor, new Vector3(x, 3.2f, wall), Vector3.back);
+        }
+
+        // Blue banners on the back (south) wall.
+        foreach (float x in new[] { -2f, 2f })
+            Banner(decor, new Vector3(x, 0f, -size / 2f + 0.1f), DungeonMaterials.BlueCloth, true);
+
+        // Camp on the left: fire pit with benches. The middle stays clear for walking.
+        FirePit(decor, new Vector3(-3.5f, 0f, 0.5f));
+        Bench(decor, new Vector3(-6.2f, 0f, 0.5f), 90f);
+        Bench(decor, new Vector3(-3.5f, 0f, -2.2f), 0f);
+
+        // Weapon rack and a shield on the left wall.
+        WeaponRack(decor, new Vector3(-size / 2f + 0.4f, 0f, -4.5f));
+        GameObject shield = Cylinder(decor, "Shield", DungeonMaterials.Iron, new Vector3(-size / 2f + 0.06f, 2.6f, -2.2f), 0.9f, 0.08f, false);
+        shield.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+        Sphere(decor, "Shield Boss", DungeonMaterials.Gold, new Vector3(-size / 2f + 0.12f, 2.6f, -2.2f), 0.22f, false);
+
+        // Smithing corner on the right: this is where upgrades will happen.
+        Anvil(decor, new Vector3(5f, 0f, 1.5f));
+        Empty(decor, "Upgrade Station (future)", new Vector3(5f, 0f, 1.5f));
+        CoinTable(decor, new Vector3(6.3f, 0f, -1.8f));
+
+        // Barrels and crates in three corners (the fourth has the weapon rack).
+        float corner = size / 2f - 0.8f;
+        CornerPile(decor, new Vector3(-corner, 0f, corner), random);
+        CornerPile(decor, new Vector3(corner, 0f, corner), random);
+        CornerPile(decor, new Vector3(corner, 0f, -corner), random);
+    }
+
     public static void DecorateCorridor(Transform corridor, float width)
     {
         Transform decor = Empty(corridor, "Decor", Vector3.zero);
@@ -125,14 +174,105 @@ public static class DungeonDecor
         Cylinder(barrel, "Ring Bottom", DungeonMaterials.Iron, new Vector3(0f, 0.2f, 0f), 0.94f, 0.08f, false);
     }
 
-    static void Banner(Transform parent, Vector3 wallPoint, Material cloth)
+    static void Banner(Transform parent, Vector3 wallPoint, Material cloth, bool onSouthWall = false)
     {
         Transform banner = Empty(parent, "Banner", wallPoint);
+        if (onSouthWall) banner.localRotation = Quaternion.Euler(0f, 180f, 0f); // face into the room
         GameObject rod = Cylinder(banner, "Rod", DungeonMaterials.Iron, new Vector3(0f, 5.2f, -0.05f), 0.08f, 2.2f, false);
         rod.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
         Box(banner, "Cloth", cloth, new Vector3(0f, 3.7f, -0.05f), new Vector3(1.8f, 3f, 0.04f), false);
         Box(banner, "Emblem", DungeonMaterials.Gold, new Vector3(0f, 4.1f, -0.08f), new Vector3(0.6f, 0.6f, 0.02f), false)
             .transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+    }
+
+    static void FirePit(Transform parent, Vector3 at)
+    {
+        Transform pit = Empty(parent, "Fire Pit", at);
+        BoxCollider blocker = pit.gameObject.AddComponent<BoxCollider>();
+        blocker.center = new Vector3(0f, 0.5f, 0f);
+        blocker.size = new Vector3(2.2f, 1f, 2.2f);
+
+        // A ring of stones.
+        for (int i = 0; i < 10; i++)
+        {
+            float angle = i * 36f * Mathf.Deg2Rad;
+            Box(pit, "Stone", DungeonMaterials.Rubble, new Vector3(Mathf.Cos(angle), 0.15f, Mathf.Sin(angle)), new Vector3(0.4f, 0.3f, 0.35f), false)
+                .transform.localRotation = Quaternion.Euler(0f, -i * 36f, 0f);
+        }
+        // Crossed logs.
+        foreach (float yaw in new[] { 0f, 60f, 120f })
+        {
+            GameObject log = Cylinder(pit, "Log", DungeonMaterials.Wood, new Vector3(0f, 0.15f, 0f), 0.2f, 1.4f, false);
+            log.transform.localRotation = Quaternion.Euler(0f, yaw, 90f);
+        }
+        // Flames and the fire's light.
+        Sphere(pit, "Flame", DungeonMaterials.Flame, new Vector3(0f, 0.45f, 0f), 0.6f, false);
+        Sphere(pit, "Flame Top", DungeonMaterials.Flame, new Vector3(0.1f, 0.85f, 0f), 0.35f, false);
+
+        Light light = new GameObject("Fire Light").AddComponent<Light>();
+        light.transform.SetParent(pit, false);
+        light.transform.localPosition = new Vector3(0f, 1.3f, 0f);
+        light.type = LightType.Point;
+        light.color = new Color(1f, 0.55f, 0.25f);
+        light.range = 12f;
+        light.renderMode = LightRenderMode.ForcePixel;
+        TorchFlicker flicker = light.gameObject.AddComponent<TorchFlicker>();
+        flicker.baseIntensity = 2.4f;
+        flicker.flickerAmount = 0.6f;
+    }
+
+    static void Bench(Transform parent, Vector3 at, float yaw)
+    {
+        Transform bench = Empty(parent, "Bench", at);
+        bench.localRotation = Quaternion.Euler(0f, yaw, 0f);
+        Box(bench, "Seat", DungeonMaterials.Wood, new Vector3(0f, 0.45f, 0f), new Vector3(2.2f, 0.12f, 0.5f));
+        Box(bench, "Leg Left", DungeonMaterials.Wood, new Vector3(-0.9f, 0.2f, 0f), new Vector3(0.12f, 0.4f, 0.45f), false);
+        Box(bench, "Leg Right", DungeonMaterials.Wood, new Vector3(0.9f, 0.2f, 0f), new Vector3(0.12f, 0.4f, 0.45f), false);
+    }
+
+    /// <summary>A wooden rack against a west wall holding three swords.</summary>
+    static void WeaponRack(Transform parent, Vector3 at)
+    {
+        Transform rack = Empty(parent, "Weapon Rack", at);
+        Box(rack, "Post Left", DungeonMaterials.Wood, new Vector3(0f, 1f, -1f), new Vector3(0.14f, 2f, 0.14f));
+        Box(rack, "Post Right", DungeonMaterials.Wood, new Vector3(0f, 1f, 1f), new Vector3(0.14f, 2f, 0.14f));
+        Box(rack, "Top Bar", DungeonMaterials.Wood, new Vector3(0f, 1.7f, 0f), new Vector3(0.12f, 0.12f, 2.1f), false);
+        Box(rack, "Bottom Bar", DungeonMaterials.Wood, new Vector3(0.15f, 0.35f, 0f), new Vector3(0.12f, 0.12f, 2.1f), false);
+
+        foreach (float z in new[] { -0.55f, 0f, 0.55f })
+        {
+            Transform sword = Empty(rack, "Sword", new Vector3(0.12f, 0.95f, z));
+            sword.localRotation = Quaternion.Euler(0f, 0f, -8f); // leaning on the rack
+            Box(sword, "Blade", DungeonMaterials.Iron, new Vector3(0f, 0f, 0f), new Vector3(0.04f, 1.1f, 0.1f), false);
+            Box(sword, "Guard", DungeonMaterials.Gold, new Vector3(0f, 0.58f, 0f), new Vector3(0.06f, 0.06f, 0.35f), false);
+            Box(sword, "Handle", DungeonMaterials.Wood, new Vector3(0f, 0.75f, 0f), new Vector3(0.05f, 0.28f, 0.05f), false);
+        }
+    }
+
+    static void Anvil(Transform parent, Vector3 at)
+    {
+        Transform anvil = Empty(parent, "Anvil", at);
+        Cylinder(anvil, "Stump", DungeonMaterials.Wood, new Vector3(0f, 0.3f, 0f), 0.9f, 0.6f);
+        Box(anvil, "Anvil Base", DungeonMaterials.Iron, new Vector3(0f, 0.75f, 0f), new Vector3(0.45f, 0.3f, 0.35f), false);
+        Box(anvil, "Anvil Top", DungeonMaterials.Iron, new Vector3(0f, 0.98f, 0f), new Vector3(0.95f, 0.2f, 0.42f), false);
+        GameObject horn = Cylinder(anvil, "Anvil Horn", DungeonMaterials.Iron, new Vector3(-0.6f, 0.98f, 0f), 0.16f, 0.35f, false);
+        horn.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+        Box(anvil, "Hammer Head", DungeonMaterials.Iron, new Vector3(0.2f, 1.14f, 0.05f), new Vector3(0.12f, 0.1f, 0.25f), false);
+        Box(anvil, "Hammer Handle", DungeonMaterials.Wood, new Vector3(0.2f, 1.13f, -0.25f), new Vector3(0.04f, 0.04f, 0.45f), false);
+    }
+
+    static void CoinTable(Transform parent, Vector3 at)
+    {
+        Transform table = Empty(parent, "Table", at);
+        Box(table, "Top", DungeonMaterials.Wood, new Vector3(0f, 0.8f, 0f), new Vector3(1.4f, 0.08f, 0.9f));
+        foreach (float x in new[] { -0.6f, 0.6f })
+        foreach (float z in new[] { -0.35f, 0.35f })
+            Box(table, "Leg", DungeonMaterials.Wood, new Vector3(x, 0.38f, z), new Vector3(0.08f, 0.76f, 0.08f), false);
+
+        // Stacks of gold coins (gold will pay for upgrades).
+        float[] heights = { 0.12f, 0.2f, 0.08f };
+        for (int i = 0; i < heights.Length; i++)
+            Cylinder(table, "Coins", DungeonMaterials.Gold, new Vector3(-0.35f + i * 0.35f, 0.84f + heights[i] / 2f, 0.1f), 0.18f, heights[i], false);
     }
 
     /// <summary>The final boss's throne on a raised platform, with a carpet leading to it.</summary>

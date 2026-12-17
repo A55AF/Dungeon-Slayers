@@ -47,6 +47,7 @@ public static class DungeonMaterials
     public static Material Gold => Plain("Gold", new Color(0.8f, 0.62f, 0.2f), 0.9f, 0.6f);
     public static Material Rubble => Plain("Rubble", new Color(0.38f, 0.36f, 0.33f), 0f, 0.1f);
     public static Material RedCloth => Plain("RedCloth", new Color(0.45f, 0.06f, 0.06f), 0f, 0.2f);
+    public static Material BlueCloth => Plain("BlueCloth", new Color(0.08f, 0.15f, 0.4f), 0f, 0.2f);
     public static Material PurpleCloth => Plain("PurpleCloth", new Color(0.3f, 0.08f, 0.4f), 0f, 0.2f);
     public static Material Knight => Plain("Knight", new Color(0.2f, 0.45f, 0.9f), 0.3f, 0.5f);
     public static Material Monster => Plain("Monster", new Color(0.85f, 0.2f, 0.2f), 0f, 0.3f);

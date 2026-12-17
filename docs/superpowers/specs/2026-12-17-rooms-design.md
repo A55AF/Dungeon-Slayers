@@ -40,6 +40,11 @@ Homeplay 3 (resources, entities, mechanics).
   Doors are iron portcullises (see-through bars) in 4 m stone arches that rise into
   the wall to open. Built from Unity primitives by `Dungeon Slayers > Build Dungeon`.
 
+- **Decided 2026-12-17:** The knight starts in a **Starter Room** (16 x 16 m, south of
+  Room 1, joined by a corridor): safe, no enemies, no gate. Decorated as a camp (fire
+  pit, benches, weapon rack, anvil, coin table). An empty `Upgrade Station (future)`
+  marker by the anvil is where gear upgrades will go later.
+
 ## Non-goals
 
 - Knight movement/combat, camera, enemy AI, skills, loot, gear, UI — teammates.

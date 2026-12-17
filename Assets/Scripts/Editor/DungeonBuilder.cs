@@ -19,7 +19,8 @@ using static DungeonShapes;
 ///   [Room 2]  5 monsters
 ///   corridor
 ///   [Room 1]  5 monsters
-///   start corridor (knight starts here)
+///   start corridor
+///   [Starter Room]  safe, no enemies; knight starts here (upgrades will go here later)
 /// </summary>
 public static class DungeonBuilder
 {
@@ -29,6 +30,7 @@ public static class DungeonBuilder
     const float DoorWidth = 6f;
     const float DoorHeight = 4f;
     const float CorridorLength = 10f;
+    const float StarterRoomSize = 16f;
     const int RoomCount = 3;
 
     const string ScenePath = "Assets/Scenes/Dungeon.unity";
@@ -51,12 +53,11 @@ public static class DungeonBuilder
         SetUpDarkAtmosphere();
         Transform dungeonRoot = new GameObject("Dungeon").transform;
 
-        // Start corridor, south of Room 1, closed at the far end.
+        // Starter room (safe, no enemies) and the corridor from it to Room 1.
         float startCorridorStart = -RoomSize / 2f - CorridorLength;
+        float starterCenterZ = startCorridorStart - StarterRoomSize / 2f;
+        BuildStarterRoom(dungeonRoot, starterCenterZ);
         BuildCorridor(dungeonRoot, "Start Corridor", startCorridorStart);
-        WallBox(dungeonRoot, "Start Corridor End Wall",
-            new Vector3(0f, WallHeight / 2f, startCorridorStart - WallThickness / 2f),
-            new Vector3(DoorWidth + 2f * WallThickness, WallHeight, WallThickness));
 
         var rooms = new RoomController[RoomCount];
         for (int i = 0; i < RoomCount; i++)
@@ -68,11 +69,11 @@ public static class DungeonBuilder
             if (!isLast) BuildCorridor(dungeonRoot, "Corridor " + (i + 1) + "-" + (i + 2), centerZ + RoomSize / 2f);
         }
 
-        // Knight in the start corridor.
+        // Knight in the starter room, near its south wall.
         GameObject knight = GameObject.CreatePrimitive(PrimitiveType.Capsule);
         knight.name = "Knight (Placeholder)";
         knight.tag = "Player";
-        knight.transform.position = new Vector3(0f, 1.1f, startCorridorStart + 3f);
+        knight.transform.position = new Vector3(0f, 1.1f, starterCenterZ - StarterRoomSize / 2f + 3f);
         Object.DestroyImmediate(knight.GetComponent<CapsuleCollider>());
         knight.AddComponent<CharacterController>();
         PlaceholderKnight knightScript = knight.AddComponent<PlaceholderKnight>();
@@ -104,22 +105,8 @@ public static class DungeonBuilder
         Transform room = Empty(parent, "Room " + number, new Vector3(0f, 0f, centerZ));
         float half = RoomSize / 2f;
 
-        // Floor and ceiling.
-        FloorBox(room, "Floor", new Vector3(0f, -0.1f, 0f), new Vector3(RoomSize, 0.2f, RoomSize));
-        CeilingBox(room, new Vector3(RoomSize + 2f * WallThickness, 0.5f, RoomSize + 2f * WallThickness));
-
-        // East and west walls.
-        Vector3 sideWall = new Vector3(WallThickness, WallHeight, RoomSize + 2f * WallThickness);
-        WallBox(room, "Wall East", new Vector3(half + WallThickness / 2f, WallHeight / 2f, 0f), sideWall);
-        WallBox(room, "Wall West", new Vector3(-half - WallThickness / 2f, WallHeight / 2f, 0f), sideWall);
-
-        // South wall always has a doorway (the way in); north has one except in the last room.
-        DoorwayWall(room, "South", -half - WallThickness / 2f);
-        if (isLast)
-            WallBox(room, "Wall North", new Vector3(0f, WallHeight / 2f, half + WallThickness / 2f),
-                new Vector3(RoomSize, WallHeight, WallThickness));
-        else
-            DoorwayWall(room, "North", half + WallThickness / 2f);
+        // Every fighting room has a doorway in (south); all but the last have a doorway out (north).
+        BuildRoomShell(room, RoomSize, true, !isLast);
 
         // Barred gates in the doorways.
         Gate entryGate = MakeGate(room, "Entry Gate", -half - WallThickness / 2f);
@@ -161,6 +148,37 @@ public static class DungeonBuilder
         return controller;
     }
 
+    /// <summary>The safe room the knight starts in. No enemies and no gate; upgrades will go here later.</summary>
+    static void BuildStarterRoom(Transform parent, float centerZ)
+    {
+        Transform room = Empty(parent, "Starter Room", new Vector3(0f, 0f, centerZ));
+        BuildRoomShell(room, StarterRoomSize, false, true);
+        DungeonDecor.DecorateStarterRoom(room, StarterRoomSize);
+    }
+
+    /// <summary>Floor, ceiling and four walls of a square room, with optional doorways south and north.</summary>
+    static void BuildRoomShell(Transform room, float size, bool southDoor, bool northDoor)
+    {
+        float half = size / 2f;
+        FloorBox(room, "Floor", new Vector3(0f, -0.1f, 0f), new Vector3(size, 0.2f, size));
+        CeilingBox(room, new Vector3(size + 2f * WallThickness, 0.5f, size + 2f * WallThickness));
+
+        // East and west walls.
+        Vector3 sideWall = new Vector3(WallThickness, WallHeight, size + 2f * WallThickness);
+        WallBox(room, "Wall East", new Vector3(half + WallThickness / 2f, WallHeight / 2f, 0f), sideWall);
+        WallBox(room, "Wall West", new Vector3(-half - WallThickness / 2f, WallHeight / 2f, 0f), sideWall);
+
+        // South and north walls: with a doorway or solid.
+        EndWall(room, "South", -half - WallThickness / 2f, size, southDoor);
+        EndWall(room, "North", half + WallThickness / 2f, size, northDoor);
+    }
+
+    static void EndWall(Transform room, string side, float z, float size, bool hasDoor)
+    {
+        if (hasDoor) DoorwayWall(room, side, z, size);
+        else WallBox(room, "Wall " + side, new Vector3(0f, WallHeight / 2f, z), new Vector3(size, WallHeight, WallThickness));
+    }
+
     static void BuildCorridor(Transform parent, string name, float startZ)
     {
         Transform corridor = Empty(parent, name, new Vector3(0f, 0f, startZ + CorridorLength / 2f));
@@ -175,9 +193,9 @@ public static class DungeonBuilder
     }
 
     /// <summary>A wall with a doorway in the middle: left part, right part, and a stone lintel above the door.</summary>
-    static void DoorwayWall(Transform room, string side, float z)
+    static void DoorwayWall(Transform room, string side, float z, float roomSize)
     {
-        float sideWidth = (RoomSize - DoorWidth) / 2f;
+        float sideWidth = (roomSize - DoorWidth) / 2f;
         float x = DoorWidth / 2f + sideWidth / 2f;
         Vector3 sidePart = new Vector3(sideWidth, WallHeight, WallThickness);
         WallBox(room, "Wall " + side + " Left", new Vector3(-x, WallHeight / 2f, z), sidePart);
