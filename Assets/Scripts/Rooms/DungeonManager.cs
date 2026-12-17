@@ -31,6 +31,9 @@ public class DungeonManager : MonoBehaviour
     /// <summary>The final boss of the last dungeon is dead: the player has won the game.</summary>
     public bool GameWon => Victory && Level >= dungeonsToWin;
 
+    [Tooltip("Testing shortcut: press / to kill every enemy in the room you are fighting in.")]
+    public bool allowKillAllKey = true;
+
     IRoomResettable Knight => knight != null ? knight.GetComponent<IRoomResettable>() : null;
 
     void Awake()
@@ -41,6 +44,27 @@ public class DungeonManager : MonoBehaviour
     void Start()
     {
         BeginDungeon();
+    }
+
+    void Update()
+    {
+        bool slash = Input.GetKeyDown(KeyCode.Slash) || Input.GetKeyDown(KeyCode.KeypadDivide);
+        if (allowKillAllKey && slash) KillAllEnemies();
+    }
+
+    /// <summary>
+    /// Testing shortcut: kills all the waves and the boss of the current room, so the room is cleared.
+    /// </summary>
+    public void KillAllEnemies()
+    {
+        if (CurrentRoom == null) return;
+
+        // Killing a wave spawns the next one, so keep going until the room is cleared.
+        int safety = 0;
+        while (CurrentRoom != null && CurrentRoom.State == RoomState.Active && safety++ < 50)
+        {
+            foreach (RoomEnemy enemy in CurrentRoom.LiveEnemies.ToArray()) enemy.Die();
+        }
     }
 
     void OnDestroy()

@@ -32,7 +32,7 @@ public class DungeonDebugHUD : MonoBehaviour
         }
 
         if (dungeon.Victory) GUILayout.Label("VICTORY!");
-        GUILayout.Label("WASD move, Space attack, K die, RMB turn");
+        GUILayout.Label("WASD move, Space attack, K die, / kill all, RMB turn");
 
         GUILayout.EndArea();
     }
