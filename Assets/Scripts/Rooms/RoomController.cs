@@ -14,8 +14,17 @@ using UnityEngine;
 public class RoomController : MonoBehaviour
 {
     [Header("Room")]
-    [Tooltip("1, 2 or 3. Also used as the difficulty of the enemies in this room.")]
+    [Tooltip("1 for the first room, 2 for the second, ...")]
     public int roomNumber = 1;
+
+    [Tooltip("Which dungeon this room is in: 1 for the first, 2 after the first final boss, ...")]
+    public int dungeonLevel = 1;
+
+    /// <summary>
+    /// How hard this room's enemies are. Later rooms and later dungeons are harder:
+    /// room 1 of dungeon 2 is as hard as room 2 of dungeon 1.
+    /// </summary>
+    public int Difficulty => roomNumber + dungeonLevel - 1;
 
     [Tooltip("How many monsters in each wave. {5} = all five at once, {1,1,1,1,1} = one at a time.")]
     public int[] waves = { 5 };
@@ -151,7 +160,7 @@ public class RoomController : MonoBehaviour
         RoomEnemy enemy = enemyObject.GetComponent<RoomEnemy>();
         if (enemy == null) enemy = enemyObject.AddComponent<RoomEnemy>();
 
-        enemy.Setup(this, roomNumber, isBoss);
+        enemy.Setup(this, Difficulty, isBoss);
         LiveEnemies.Add(enemy);
     }
 

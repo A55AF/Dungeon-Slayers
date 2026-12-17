@@ -7,14 +7,16 @@ using UnityEngine.TestTools;
 /// <summary>
 /// Plays the real Dungeon scene: walks the knight through every door and room,
 /// kills the enemies, and checks the doors open and close at the right moments.
-/// Needs the scene from "Dungeon Slayers > Build Dungeon".
+/// Then checks that the next, harder dungeon is built and the knight is sent there.
+/// Needs the scene from "Dungeon Slayers > Build Dungeon". The layout is random, so the
+/// knight walks from doorway to doorway instead of in a straight line.
 /// </summary>
 public class DungeonWalkthroughTests
 {
     const float GateTravelTime = 1.5f;
 
     [UnityTest]
-    public IEnumerator Knight_WalksThroughAllThreeRooms()
+    public IEnumerator Knight_WalksThroughAllRooms_ThenGoesToTheNextDungeon()
     {
         if (!Application.CanStreamedLevelBeLoaded("Dungeon"))
             Assert.Ignore("Run Dungeon Slayers > Build Dungeon first.");
@@ -32,9 +34,15 @@ public class DungeonWalkthroughTests
             Assert.AreEqual(RoomState.Unlocked, room.State, "room " + room.roomNumber + " should be unlocked");
             yield return new WaitForSeconds(GateTravelTime);
 
-            // Walk into the middle of the room.
-            Vector3 target = room.transform.position + new Vector3(0f, 0f, 2f);
-            yield return Walk(knight, target, room);
+            // Walk out of the previous room through its exit, then in through this room's entry.
+            if (i > 0)
+            {
+                RoomController previous = dungeon.rooms[i - 1];
+                yield return Walk(knight, previous.transform.position, room);
+                yield return Walk(knight, previous.exitGate.transform.position, room);
+            }
+            yield return Walk(knight, room.entryGate.transform.position, room);
+            yield return Walk(knight, room.transform.position + room.transform.forward * 2f, room);
             Assert.AreEqual(RoomState.Active, room.State, "walking in should start room " + room.roomNumber);
 
             // The door closes behind the knight, and the previous room's door too.
@@ -60,6 +68,24 @@ public class DungeonWalkthroughTests
         }
 
         Assert.IsTrue(dungeon.Victory);
+
+        // A few seconds later: a new dungeon, level 2, with Room 1 open and the knight in its starter room.
+        RoomController oldFirstRoom = dungeon.rooms[0];
+        float wait = 10f;
+        while (dungeon.Level < 2 && wait > 0f)
+        {
+            wait -= Time.deltaTime;
+            yield return null;
+        }
+        Assert.AreEqual(2, dungeon.Level, "the next dungeon should be built after the final boss");
+        Assert.AreNotSame(oldFirstRoom, dungeon.rooms[0]);
+        Assert.IsFalse(dungeon.Victory);
+        Assert.AreEqual(RoomState.Unlocked, dungeon.rooms[0].State);
+        Assert.AreEqual(2, dungeon.rooms[0].Difficulty, "room 1 of dungeon 2 should be harder than room 1 of dungeon 1");
+
+        Vector3 knightOnFloor = knight.transform.position;
+        knightOnFloor.y = 0f;
+        Assert.Less(Vector3.Distance(knightOnFloor, Vector3.zero), 8f, "the knight should be in the new starter room");
     }
 
     /// <summary>Walk toward target until the room starts (enemies may block the rest of the way).</summary>

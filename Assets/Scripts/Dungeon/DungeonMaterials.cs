@@ -1,11 +1,16 @@
 using System.Collections.Generic;
 using System.IO;
-using UnityEditor;
 using UnityEngine;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 /// <summary>
 /// Makes the dungeon's textures (stone bricks, flagstones, wood planks) from code and
-/// the materials that use them, saved under Assets/Materials/Dungeon.
+/// the materials that use them.
+///  - In the editor (Build Dungeon menu) they are saved as files under Assets/Materials/Dungeon.
+///  - While the game runs (a new dungeon after the final boss) files cannot be saved,
+///    so they are made once and kept in memory.
 ///
 /// Textured materials are "tiled" by object size, so a 24 m wall repeats the bricks
 /// 12 times instead of stretching one picture across it. One texture tile = 2 m.
@@ -17,16 +22,32 @@ public static class DungeonMaterials
 
     static Texture2D bricks, flagstones, planks, fireSprite;
     static readonly Dictionary<string, Material> cache = new Dictionary<string, Material>();
+    static bool inMemory; // true when the textures were made while the game runs
 
-    /// <summary>Call once before using any material.</summary>
+    /// <summary>Call before using any material.</summary>
     public static void Prepare()
     {
-        Directory.CreateDirectory(Folder + "/Textures");
+#if UNITY_EDITOR
+        if (!Application.isPlaying)
+        {
+            inMemory = false;
+            cache.Clear();
+            Directory.CreateDirectory(Folder + "/Textures");
+            bricks = SaveTexture("StoneBricks", MakeBricks());
+            flagstones = SaveTexture("Flagstones", MakeFlagstones());
+            planks = SaveTexture("WoodPlanks", MakePlanks());
+            fireSprite = SaveTexture("FireParticle", MakeSoftBlob(64), 64, true);
+            return;
+        }
+#endif
+        // In the game: make them once, then reuse them for every new dungeon.
+        if (inMemory && bricks != null) return;
+        inMemory = true;
         cache.Clear();
-        bricks = SaveTexture("StoneBricks", MakeBricks());
-        flagstones = SaveTexture("Flagstones", MakeFlagstones());
-        planks = SaveTexture("WoodPlanks", MakePlanks());
-        fireSprite = SaveTexture("FireParticle", MakeSoftBlob(64), 64, true);
+        bricks = MemoryTexture(MakeBricks(), Size, TextureWrapMode.Repeat);
+        flagstones = MemoryTexture(MakeFlagstones(), Size, TextureWrapMode.Repeat);
+        planks = MemoryTexture(MakePlanks(), Size, TextureWrapMode.Repeat);
+        fireSprite = MemoryTexture(MakeSoftBlob(64), 64, TextureWrapMode.Clamp);
     }
 
     // ---------- Materials ----------
@@ -109,15 +130,24 @@ public static class DungeonMaterials
         if (cache.TryGetValue(name, out Material cached)) return cached;
         if (shader == null) shader = Shader.Find("Standard");
 
-        string path = Folder + "/" + name + ".mat";
-        Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-        if (mat == null)
+        Material mat;
+#if UNITY_EDITOR
+        if (!inMemory)
         {
-            mat = new Material(shader);
-            AssetDatabase.CreateAsset(mat, path);
+            string path = Folder + "/" + name + ".mat";
+            mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.shader = shader;
+            EditorUtility.SetDirty(mat);
+            cache[name] = mat;
+            return mat;
         }
-        mat.shader = shader;
-        EditorUtility.SetDirty(mat);
+#endif
+        mat = new Material(shader) { name = name };
         cache[name] = mat;
         return mat;
     }
@@ -204,6 +234,16 @@ public static class DungeonMaterials
         return s - Mathf.Floor(s);
     }
 
+    static Texture2D MemoryTexture(Color[] pixels, int size, TextureWrapMode wrap)
+    {
+        var texture = new Texture2D(size, size, TextureFormat.RGBA32, true);
+        texture.wrapMode = wrap;
+        texture.SetPixels(pixels);
+        texture.Apply();
+        return texture;
+    }
+
+#if UNITY_EDITOR
     static Texture2D SaveTexture(string name, Color[] pixels, int size = Size, bool isParticle = false)
     {
         string path = Folder + "/Textures/" + name + ".png";
@@ -224,4 +264,5 @@ public static class DungeonMaterials
         }
         return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
     }
+#endif
 }

@@ -12,8 +12,9 @@ public class DungeonDebugHUD : MonoBehaviour
         DungeonManager dungeon = DungeonManager.Instance;
         if (dungeon == null) return;
 
-        GUILayout.BeginArea(new Rect(10, 10, 320, 200), GUI.skin.box);
+        GUILayout.BeginArea(new Rect(10, 10, 320, 260), GUI.skin.box);
 
+        GUILayout.Label("Dungeon " + dungeon.Level + " of " + dungeon.dungeonsToWin);
         if (knight != null) GUILayout.Label("Knight HP: " + Mathf.CeilToInt(knight.Hp));
 
         foreach (RoomController room in dungeon.rooms)

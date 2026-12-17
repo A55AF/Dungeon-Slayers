@@ -6,16 +6,15 @@ using static DungeonShapes;
 /// pillars, wall torches, barrels and crates, rubble, banners, and the boss throne.
 /// Nothing here affects gameplay.
 ///
-/// Room coordinates: the room is 24 x 24 m, centered on (0, 0); the entrance is at -Z (south)
-/// and the exit at +Z (north). The doorways are 6 m wide around x = 0, so decorations
-/// stay away from the middle to keep the path clear.
+/// Room coordinates: the room is 24 x 24 m, centered on (0, 0); the entrance is at -Z (south).
+/// The exit is north (+Z), east (+X) or west (-X). Doorways are 6 m wide around the middle
+/// of a wall, so decorations stay away from them to keep the path clear.
 /// </summary>
 public static class DungeonDecor
 {
-    public static void DecorateRoom(Transform room, int roomNumber, bool isBossRoom)
+    public static void DecorateRoom(Transform room, bool isBossRoom, DungeonGenerator.Side exit, System.Random random)
     {
         Transform decor = Empty(room, "Decor", Vector3.zero);
-        var random = new System.Random(roomNumber * 1000); // same layout every rebuild
 
         // Four pillars.
         foreach (float x in new[] { -9f, 9f })
@@ -46,12 +45,19 @@ public static class DungeonDecor
             float x = side * (10.5f + (float)random.NextDouble() * 1.2f);
             float z = -10f + (float)random.NextDouble() * 20f;
             float s = 0.15f + (float)random.NextDouble() * 0.35f;
+
+            // Keep the doorway clear if the exit is on this side wall.
+            bool doorOnThisSide = (side > 0 && exit == DungeonGenerator.Side.East) ||
+                                  (side < 0 && exit == DungeonGenerator.Side.West);
+            if (doorOnThisSide && Mathf.Abs(z) < 4f) continue;
+
             GameObject stone = Box(decor, "Rubble", DungeonMaterials.Rubble, new Vector3(x, s / 2f, z), Vector3.one * s, false);
             stone.transform.localRotation = Quaternion.Euler(random.Next(0, 45), random.Next(0, 360), random.Next(0, 45));
         }
 
-        // Banners on the far (north) wall.
-        Material cloth = isBossRoom ? DungeonMaterials.PurpleCloth : DungeonMaterials.RedCloth;
+        // Banners on the far (north) wall: purple for the boss, red or blue for the others.
+        Material cloth = isBossRoom ? DungeonMaterials.PurpleCloth
+                       : random.Next(2) == 0 ? DungeonMaterials.RedCloth : DungeonMaterials.BlueCloth;
         foreach (float x in new[] { -7.5f, 7.5f })
             Banner(decor, new Vector3(x, 0f, 11.9f), cloth);
 

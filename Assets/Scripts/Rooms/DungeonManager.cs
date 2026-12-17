@@ -4,6 +4,7 @@ using UnityEngine;
 /// <summary>
 /// Knows the order of the rooms and handles everything between them:
 /// which room is unlocked next, what happens when the knight dies, and victory.
+/// After a victory the DungeonGenerator builds the next dungeon and calls LoadDungeon().
 ///
 /// For the knight script: when HP reaches 0, call DungeonManager.Instance.KnightDied().
 /// </summary>
@@ -20,6 +21,15 @@ public class DungeonManager : MonoBehaviour
     /// <summary>The room the knight is fighting in, or null when between rooms.</summary>
     public RoomController CurrentRoom { get; private set; }
     public bool Victory { get; private set; }
+
+    /// <summary>1 for the first dungeon, 2 for the next one, and so on.</summary>
+    public int Level { get; private set; } = 1;
+
+    [Tooltip("Beat the final boss of this many dungeons to win the game.")]
+    public int dungeonsToWin = 3;
+
+    /// <summary>The final boss of the last dungeon is dead: the player has won the game.</summary>
+    public bool GameWon => Victory && Level >= dungeonsToWin;
 
     IRoomResettable Knight => knight != null ? knight.GetComponent<IRoomResettable>() : null;
 
@@ -49,6 +59,14 @@ public class DungeonManager : MonoBehaviour
         if (rooms.Length > 0) rooms[0].Unlock();
     }
 
+    /// <summary>A new dungeon was built: use its rooms and start it from Room 1.</summary>
+    public void LoadDungeon(RoomController[] newRooms, int level)
+    {
+        rooms = newRooms;
+        Level = level;
+        BeginDungeon();
+    }
+
     // ---------- Called by RoomController ----------
 
     /// <summary>The knight entered a room: remember their state and recharge skills.</summary>
@@ -76,7 +94,8 @@ public class DungeonManager : MonoBehaviour
         if (index == rooms.Length - 1)
         {
             Victory = true;
-            Debug.Log("Victory! The final boss is defeated.");
+            Debug.Log("Victory! The final boss of dungeon " + Level + " is defeated.");
+            if (GameWon) Debug.Log("All " + dungeonsToWin + " dungeons cleared. The player wins!");
         }
         else
         {
