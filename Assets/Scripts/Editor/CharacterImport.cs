@@ -5,11 +5,17 @@ using UnityEditor;
 ///  - models and animations use the Humanoid rig, so the Mixamo great-sword animations
 ///    can play on any humanoid character (here: Rengoku)
 ///  - idle / walk / run loop; the attack plays once
-///  - animations stay in place (the knight script moves the character, not the animation)
+///  - animations stay in place: the knight script moves the character, not the animation.
+///    The forward movement inside the clips becomes "root motion", which the Animator ignores
+///    (applyRootMotion = false). Baking it into the pose instead made the body walk ahead
+///    and snap back every loop.
 /// </summary>
 public class CharacterImport : AssetPostprocessor
 {
     const string Folder = "Assets/Characters/";
+
+    // Raise this number whenever the settings below change, so Unity re-imports the files.
+    public override uint GetVersion() { return 2; }
 
     void OnPreprocessModel()
     {
@@ -35,13 +41,12 @@ public class CharacterImport : AssetPostprocessor
         foreach (ModelImporterClipAnimation clip in clips)
         {
             clip.loopTime = loops;
-            // "Bake into pose": the body animates but the character does not drift or turn.
+            // Turning and height are baked into the pose; forward movement is not (see above).
             clip.lockRootRotation = true;
             clip.keepOriginalOrientation = true;
             clip.lockRootHeightY = true;
             clip.keepOriginalPositionY = true;
-            clip.lockRootPositionXZ = true;
-            clip.keepOriginalPositionXZ = true;
+            clip.lockRootPositionXZ = false; // forward movement stays as root motion (ignored)
         }
         importer.clipAnimations = clips;
     }
