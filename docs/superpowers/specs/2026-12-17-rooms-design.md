@@ -34,10 +34,16 @@ Homeplay 3 (resources, entities, mechanics).
 - Each room carries a difficulty level 1–3 that spawned enemies can read.
 - Rooms are testable now with placeholder capsules.
 
+- **Decided 2026-12-17:** Rooms look like a real dungeon: generated stone-brick,
+  flagstone and wood textures, ceilings, pillars, flickering wall torches, barrels,
+  crates, rubble, banners, dark fog, and a throne with a carpet in the boss room.
+  Doors are iron portcullises (see-through bars) in 4 m stone arches that rise into
+  the wall to open. Built from Unity primitives by `Dungeon Slayers > Build Dungeon`.
+
 ## Non-goals
 
 - Knight movement/combat, camera, enemy AI, skills, loot, gear, UI — teammates.
-- Final art. Rooms are greybox cubes; an art kit can replace them later.
+- Final art. Decoration is built from primitives; an art kit can replace it later.
 
 ## Anti-goals
 
@@ -99,7 +105,7 @@ knight may walk in. Room 1 starts Unlocked.
 ### Layout
 
 Each room ~24 × 24 m, walls 6 m tall, corridors 6 m wide × 10 m long, laid out
-along +Z. Built by an editor menu `Dungeon Slayers > Build Greybox Dungeon` so
+along +Z. Built by an editor menu `Dungeon Slayers > Build Dungeon` so
 the scene can be regenerated and nobody edits scene YAML by hand.
 
 ## Builder's calls (marked as such)

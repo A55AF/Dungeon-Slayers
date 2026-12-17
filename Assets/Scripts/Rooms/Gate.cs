@@ -1,16 +1,16 @@
 using UnityEngine;
 
 /// <summary>
-/// A wall that sinks into the floor when opened and rises when closed.
+/// A barred door (portcullis) that rises into the wall when opened and drops when closed.
 /// Put it in a doorway. It starts closed.
 /// </summary>
 public class Gate : MonoBehaviour
 {
-    [Tooltip("How far the gate sinks when it opens (use the gate's height).")]
-    public float openDepth = 6.5f;
+    [Tooltip("How far the gate rises when it opens (a bit more than the doorway's height).")]
+    public float openHeight = 4.2f;
 
     [Tooltip("How fast the gate moves, in meters per second.")]
-    public float speed = 6f;
+    public float speed = 4f;
 
     public bool IsOpen { get; private set; }
 
@@ -45,7 +45,7 @@ public class Gate : MonoBehaviour
 
     Vector3 TargetPosition()
     {
-        return IsOpen ? closedPosition + Vector3.down * openDepth : closedPosition;
+        return IsOpen ? closedPosition + Vector3.up * openHeight : closedPosition;
     }
 
     void RememberClosedPosition()

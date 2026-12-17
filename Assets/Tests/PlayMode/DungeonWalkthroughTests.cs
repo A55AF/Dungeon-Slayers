@@ -7,7 +7,7 @@ using UnityEngine.TestTools;
 /// <summary>
 /// Plays the real Dungeon scene: walks the knight through every door and room,
 /// kills the enemies, and checks the doors open and close at the right moments.
-/// Needs the scene from "Dungeon Slayers > Build Greybox Dungeon".
+/// Needs the scene from "Dungeon Slayers > Build Dungeon".
 /// </summary>
 public class DungeonWalkthroughTests
 {
@@ -17,7 +17,7 @@ public class DungeonWalkthroughTests
     public IEnumerator Knight_WalksThroughAllThreeRooms()
     {
         if (!Application.CanStreamedLevelBeLoaded("Dungeon"))
-            Assert.Ignore("Run Dungeon Slayers > Build Greybox Dungeon first.");
+            Assert.Ignore("Run Dungeon Slayers > Build Dungeon first.");
 
         SceneManager.LoadScene("Dungeon");
         yield return null;
@@ -83,7 +83,7 @@ public class DungeonWalkthroughTests
 
     static void AssertGateBlocksDoorway(Gate gate)
     {
-        // A closed gate stands on the floor: its center is at half its height.
-        Assert.Greater(gate.transform.position.y, 2f, gate.name + " should be up, blocking the doorway");
+        // A closed gate stands on the floor (center at 2 m); an open one is up in the wall (6 m+).
+        Assert.Less(gate.transform.position.y, 3f, gate.name + " should be down, blocking the doorway");
     }
 }

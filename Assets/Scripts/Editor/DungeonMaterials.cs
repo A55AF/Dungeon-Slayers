@@ -1,0 +1,182 @@
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+/// <summary>
+/// Makes the dungeon's textures (stone bricks, flagstones, wood planks) from code and
+/// the materials that use them, saved under Assets/Materials/Dungeon.
+///
+/// Textured materials are "tiled" by object size, so a 24 m wall repeats the bricks
+/// 12 times instead of stretching one picture across it. One texture tile = 2 m.
+/// </summary>
+public static class DungeonMaterials
+{
+    const string Folder = "Assets/Materials/Dungeon";
+    const int Size = 256;
+
+    static Texture2D bricks, flagstones, planks;
+    static readonly Dictionary<string, Material> cache = new Dictionary<string, Material>();
+
+    /// <summary>Call once before using any material.</summary>
+    public static void Prepare()
+    {
+        Directory.CreateDirectory(Folder + "/Textures");
+        cache.Clear();
+        bricks = SaveTexture("StoneBricks", MakeBricks());
+        flagstones = SaveTexture("Flagstones", MakeFlagstones());
+        planks = SaveTexture("WoodPlanks", MakePlanks());
+    }
+
+    // ---------- Materials ----------
+
+    /// <summary>Stone bricks for a wall of this size (meters).</summary>
+    public static Material Wall(Vector3 size)
+    {
+        // The visible face of a wall is its long side by its height.
+        float length = Mathf.Max(size.x, size.z);
+        return Tiled("Wall", bricks, new Color(0.8f, 0.76f, 0.7f), length / 2f, size.y / 2f);
+    }
+
+    public static Material Floor(Vector3 size) => Tiled("Floor", flagstones, new Color(0.75f, 0.72f, 0.68f), size.x / 2f, size.z / 2f);
+    public static Material Ceiling(Vector3 size) => Tiled("Ceiling", bricks, new Color(0.4f, 0.38f, 0.36f), size.x / 2f, size.z / 2f);
+    public static Material Pillar => Tiled("Pillar", bricks, new Color(0.7f, 0.67f, 0.62f), 0.5f, 2.5f);
+    public static Material Wood => Tiled("Wood", planks, Color.white, 1f, 1f);
+
+    public static Material Iron => Plain("Iron", new Color(0.18f, 0.18f, 0.2f), 0.85f, 0.45f);
+    public static Material Gold => Plain("Gold", new Color(0.8f, 0.62f, 0.2f), 0.9f, 0.6f);
+    public static Material Rubble => Plain("Rubble", new Color(0.38f, 0.36f, 0.33f), 0f, 0.1f);
+    public static Material RedCloth => Plain("RedCloth", new Color(0.45f, 0.06f, 0.06f), 0f, 0.2f);
+    public static Material PurpleCloth => Plain("PurpleCloth", new Color(0.3f, 0.08f, 0.4f), 0f, 0.2f);
+    public static Material Knight => Plain("Knight", new Color(0.2f, 0.45f, 0.9f), 0.3f, 0.5f);
+    public static Material Monster => Plain("Monster", new Color(0.85f, 0.2f, 0.2f), 0f, 0.3f);
+    public static Material Boss => Plain("Boss", new Color(0.55f, 0.15f, 0.75f), 0.2f, 0.4f);
+
+    public static Material Flame
+    {
+        get
+        {
+            Material mat = Plain("Flame", new Color(1f, 0.55f, 0.15f), 0f, 0f);
+            mat.EnableKeyword("_EMISSION");
+            mat.SetColor("_EmissionColor", new Color(1f, 0.5f, 0.12f) * 3f);
+            return mat;
+        }
+    }
+
+    static Material Tiled(string name, Texture2D texture, Color tint, float tilesX, float tilesY)
+    {
+        // Round to halves so similar sizes share one material file.
+        tilesX = Mathf.Max(0.5f, Mathf.Round(tilesX * 2f) / 2f);
+        tilesY = Mathf.Max(0.5f, Mathf.Round(tilesY * 2f) / 2f);
+
+        Material mat = GetOrCreate(name + "_" + tilesX + "x" + tilesY);
+        mat.mainTexture = texture;
+        mat.mainTextureScale = new Vector2(tilesX, tilesY);
+        mat.color = tint;
+        mat.SetFloat("_Glossiness", 0.15f);
+        return mat;
+    }
+
+    static Material Plain(string name, Color color, float metallic, float smoothness)
+    {
+        Material mat = GetOrCreate(name);
+        mat.color = color;
+        mat.SetFloat("_Metallic", metallic);
+        mat.SetFloat("_Glossiness", smoothness);
+        return mat;
+    }
+
+    static Material GetOrCreate(string name)
+    {
+        if (cache.TryGetValue(name, out Material cached)) return cached;
+
+        string path = Folder + "/" + name + ".mat";
+        Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (mat == null)
+        {
+            mat = new Material(Shader.Find("Standard"));
+            AssetDatabase.CreateAsset(mat, path);
+        }
+        EditorUtility.SetDirty(mat);
+        cache[name] = mat;
+        return mat;
+    }
+
+    // ---------- Textures ----------
+
+    static Color[] MakeBricks()
+    {
+        // 8 rows of bricks per tile (25 cm tall), 4 bricks per row (50 cm wide).
+        const int rowHeight = Size / 8, brickWidth = Size / 4, mortar = 3;
+        var pixels = new Color[Size * Size];
+        for (int y = 0; y < Size; y++)
+        for (int x = 0; x < Size; x++)
+        {
+            int row = y / rowHeight;
+            int shiftedX = (x + (row % 2) * brickWidth / 2) % Size; // every other row is offset
+            bool isMortar = shiftedX % brickWidth < mortar || y % rowHeight < mortar;
+            int brickId = row * 4 + shiftedX / brickWidth;
+
+            float shade = isMortar
+                ? 0.22f + Noise(x, y, 0.3f) * 0.05f
+                : 0.5f + Hash(brickId) * 0.18f + Noise(x, y, 0.07f) * 0.15f + Noise(x, y, 0.5f) * 0.08f;
+            pixels[y * Size + x] = new Color(shade, shade * 0.95f, shade * 0.88f);
+        }
+        return pixels;
+    }
+
+    static Color[] MakeFlagstones()
+    {
+        // 2 x 2 large stones per tile (1 m each).
+        const int stone = Size / 2, mortar = 5;
+        var pixels = new Color[Size * Size];
+        for (int y = 0; y < Size; y++)
+        for (int x = 0; x < Size; x++)
+        {
+            bool isMortar = x % stone < mortar || y % stone < mortar;
+            int stoneId = (y / stone) * 2 + x / stone;
+            float shade = isMortar
+                ? 0.15f
+                : 0.42f + Hash(stoneId + 50) * 0.12f + Noise(x, y, 0.05f) * 0.15f + Noise(x, y, 0.4f) * 0.07f;
+            pixels[y * Size + x] = new Color(shade, shade * 0.97f, shade * 0.93f);
+        }
+        return pixels;
+    }
+
+    static Color[] MakePlanks()
+    {
+        // 8 vertical planks per tile with wood grain.
+        const int plank = Size / 8;
+        var pixels = new Color[Size * Size];
+        for (int y = 0; y < Size; y++)
+        for (int x = 0; x < Size; x++)
+        {
+            bool isGap = x % plank < 2;
+            float grain = Mathf.PerlinNoise(x * 0.4f, y * 0.02f + Hash(x / plank) * 10f);
+            float shade = isGap ? 0.25f : 0.65f + grain * 0.35f + Hash(x / plank + 9) * 0.15f;
+            pixels[y * Size + x] = new Color(0.45f * shade, 0.29f * shade, 0.15f * shade);
+        }
+        return pixels;
+    }
+
+    static float Noise(int x, int y, float scale) => Mathf.PerlinNoise(x * scale + 13.1f, y * scale + 7.7f);
+
+    static float Hash(int i)
+    {
+        float s = Mathf.Sin(i * 12.9898f) * 43758.5453f;
+        return s - Mathf.Floor(s);
+    }
+
+    static Texture2D SaveTexture(string name, Color[] pixels)
+    {
+        string path = Folder + "/Textures/" + name + ".png";
+        var texture = new Texture2D(Size, Size);
+        texture.SetPixels(pixels);
+        texture.Apply();
+        File.WriteAllBytes(path, texture.EncodeToPNG());
+        Object.DestroyImmediate(texture);
+
+        AssetDatabase.ImportAsset(path);
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+    }
+}
