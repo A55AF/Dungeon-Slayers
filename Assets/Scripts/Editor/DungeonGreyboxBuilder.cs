@@ -147,7 +147,9 @@ public static class DungeonGreyboxBuilder
 
         RoomController controller = roomObject.AddComponent<RoomController>();
         controller.roomNumber = number;
-        controller.waves = new[] { 5 };
+        // Rooms 1 and 2: five monsters, no boss. Last room: only the boss.
+        controller.waves = isLast ? new int[0] : new[] { 5 };
+        controller.hasBoss = isLast;
         controller.monsterPrefab = monsterPrefab;
         controller.bossPrefab = bossPrefab;
         controller.monsterSpawnPoints = monsterPoints;

@@ -55,6 +55,11 @@ public class DungeonManager : MonoBehaviour
     public void RoomStarted(RoomController room)
     {
         CurrentRoom = room;
+
+        // Close the door of the room we came from, so the way back is shut too.
+        int index = Array.IndexOf(rooms, room);
+        if (index > 0 && rooms[index - 1].exitGate != null) rooms[index - 1].exitGate.Close();
+
         if (Knight != null)
         {
             Knight.SaveState();

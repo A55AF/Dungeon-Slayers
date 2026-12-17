@@ -21,7 +21,7 @@ public class DungeonDebugHUD : MonoBehaviour
             string line = "Room " + room.roomNumber + ": " + room.State;
             if (room.State == RoomState.Active)
             {
-                bool bossFight = room.CurrentWave >= room.waves.Length;
+                bool bossFight = room.hasBoss && room.CurrentWave >= room.waves.Length;
                 line += bossFight
                     ? "  - BOSS"
                     : "  - wave " + (room.CurrentWave + 1) + "/" + room.waves.Length

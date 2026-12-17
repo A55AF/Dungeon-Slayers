@@ -8,6 +8,9 @@ using UnityEngine;
 [RequireComponent(typeof(RoomEnemy))]
 public class PlaceholderEnemy : MonoBehaviour
 {
+    [Tooltip("Testing shortcut: every hit kills, monsters and boss alike.")]
+    public bool dieInOneHit = true;
+
     public float maxHp = 30f;
     public float damage = 5f;
     public float timeBetweenAttacks = 1.5f;
@@ -51,6 +54,9 @@ public class PlaceholderEnemy : MonoBehaviour
 
     public void TakeDamage(float amount)
     {
+        // For testing the rooms quickly: any hit kills.
+        if (dieInOneHit) hp = 0f;
+
         hp -= amount;
         if (hp <= 0f) roomEnemy.Die();
     }

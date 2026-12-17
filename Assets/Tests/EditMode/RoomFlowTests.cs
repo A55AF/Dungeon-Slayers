@@ -150,6 +150,35 @@ public class RoomFlowTests
     }
 
     [Test]
+    public void RoomWithoutBoss_ClearsWhenLastWaveDies()
+    {
+        var room1 = MakeRoom(1, 5);
+        var room2 = MakeRoom(2);
+        room1.hasBoss = false;
+        MakeDungeon(room1, room2);
+        room1.StartRoom();
+
+        KillAll(room1);
+
+        Assert.AreEqual(RoomState.Cleared, room1.State);
+        Assert.AreEqual(0, room1.LiveEnemies.Count);
+        Assert.IsTrue(room1.exitGate.IsOpen);
+        Assert.AreEqual(RoomState.Unlocked, room2.State);
+    }
+
+    [Test]
+    public void BossOnlyRoom_SpawnsOnlyTheBoss()
+    {
+        var room = MakeRoom(3);
+        MakeDungeon(room);
+
+        room.StartRoom();
+
+        Assert.AreEqual(1, room.LiveEnemies.Count);
+        Assert.IsTrue(room.LiveEnemies[0].IsBoss);
+    }
+
+    [Test]
     public void SpawnedEnemies_KnowTheirRoomAndDifficulty()
     {
         var room = MakeRoom(1, 1);
@@ -265,6 +294,36 @@ public class RoomFlowTests
         Assert.AreEqual(RoomState.Unlocked, room2.State);
         Assert.IsNull(dungeon.CurrentRoom);
         Assert.IsFalse(dungeon.Victory);
+    }
+
+    [Test]
+    public void ClearingRoom1_OpensDoorToRoom2()
+    {
+        var room1 = MakeRoom(1, 1);
+        var room2 = MakeRoom(2, 1);
+        MakeDungeon(room1, room2);
+        room1.StartRoom();
+        KillAll(room1);
+        KillAll(room1);
+
+        Assert.IsTrue(room1.exitGate.IsOpen);
+        Assert.IsTrue(room2.entryGate.IsOpen);
+    }
+
+    [Test]
+    public void EnteringRoom2_ClosesBothDoorsBehindKnight()
+    {
+        var room1 = MakeRoom(1, 1);
+        var room2 = MakeRoom(2, 1);
+        MakeDungeon(room1, room2);
+        room1.StartRoom();
+        KillAll(room1);
+        KillAll(room1);
+
+        room2.StartRoom();
+
+        Assert.IsFalse(room2.entryGate.IsOpen);
+        Assert.IsFalse(room1.exitGate.IsOpen);
     }
 
     [Test]

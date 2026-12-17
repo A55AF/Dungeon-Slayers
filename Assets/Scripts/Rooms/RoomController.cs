@@ -2,11 +2,12 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Runs one room: monster waves, then the boss, then the room is cleared.
+/// Runs one room: monster waves, then the boss (if the room has one), then the room is cleared.
 ///
 /// The flow, step by step:
 ///   StartRoom()    knight walked in  -> close the entry gate, spawn wave 1
-///   MonsterDied()  a monster died    -> when the wave is empty, spawn the next wave or the boss
+///   MonsterDied()  a monster died    -> when the wave is empty, spawn the next wave,
+///                                       or the boss, or clear the room if it has no boss
 ///   BossDied()     the boss died     -> room cleared, open the exit gate, tell the DungeonManager
 ///   RestartRoom()  the knight died   -> remove all enemies, spawn wave 1 again
 /// </summary>
@@ -18,6 +19,9 @@ public class RoomController : MonoBehaviour
 
     [Tooltip("How many monsters in each wave. {5} = all five at once, {1,1,1,1,1} = one at a time.")]
     public int[] waves = { 5 };
+
+    [Tooltip("Does a boss appear after the last wave? If not, the room is cleared when the last monster dies.")]
+    public bool hasBoss = true;
 
     [Header("Enemies")]
     public GameObject monsterPrefab;
@@ -99,6 +103,12 @@ public class RoomController : MonoBehaviour
         if (State != RoomState.Active || !LiveEnemies.Remove(boss)) return;
 
         BossDefeated = true;
+        ClearRoom();
+    }
+
+    /// <summary>The fight is won: open the way forward and tell the DungeonManager.</summary>
+    void ClearRoom()
+    {
         State = RoomState.Cleared;
         if (exitGate != null) exitGate.Open();
 
@@ -111,10 +121,11 @@ public class RoomController : MonoBehaviour
     {
         CurrentWave = waveIndex;
 
-        // No waves left: the boss appears.
+        // No waves left: the boss appears, or the room is cleared if it has no boss.
         if (waveIndex >= waves.Length)
         {
-            Spawn(bossPrefab, bossSpawnPoint, true);
+            if (hasBoss) Spawn(bossPrefab, bossSpawnPoint, true);
+            else ClearRoom();
             return;
         }
 

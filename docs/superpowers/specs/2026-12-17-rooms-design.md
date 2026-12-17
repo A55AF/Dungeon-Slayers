@@ -20,8 +20,14 @@ Homeplay 3 (resources, entities, mechanics).
 - Room state: `Locked / Active / Cleared`, monsters remaining, boss defeated.
 - Monsters come in **waves set per room in the Inspector** (spawn order is not
   decided yet: 5 waves of 1 = flowboard version, 1 wave of 5 = Homeplay 3).
-- Boss appears when all monsters of the room are dead.
-- Boss dies → room Cleared → exit gate opens → next room becomes enterable.
+- **Decided 2026-12-17:** Rooms 1 and 2 have 5 monsters and no boss; Room 3 has
+  only the final boss. (Differs from Homeplay 3, where every room has a boss.)
+  Each room has a `hasBoss` checkbox; without a boss, the room clears when the
+  last monster dies. With a boss, the boss appears when all monsters are dead.
+- Placeholder enemies die in one hit for now (`dieInOneHit`).
+- Last enemy (boss, or last monster in a boss-less room) dies → room Cleared → exit gate opens → next room becomes enterable.
+- Entering the next room closes the door behind the knight, including the
+  previous room's exit door.
 - Corridors are safe zones (where gear upgrades will happen — UI is a teammate's).
 - Knight dies → room restarts: enemies cleared and respawned, knight restored to
   the state saved on room entry (HP, gold, inventory, gear) and skills recharged.
