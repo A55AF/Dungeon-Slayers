@@ -1,0 +1,98 @@
+using System;
+using UnityEngine;
+
+/// <summary>
+/// Knows the order of the rooms and handles everything between them:
+/// which room is unlocked next, what happens when the knight dies, and victory.
+///
+/// For the knight script: when HP reaches 0, call DungeonManager.Instance.KnightDied().
+/// </summary>
+public class DungeonManager : MonoBehaviour
+{
+    public static DungeonManager Instance { get; private set; }
+
+    [Tooltip("The rooms in order: Room 1, Room 2, Room 3.")]
+    public RoomController[] rooms;
+
+    [Tooltip("The knight. One of its scripts must implement IRoomResettable.")]
+    public GameObject knight;
+
+    /// <summary>The room the knight is fighting in, or null when between rooms.</summary>
+    public RoomController CurrentRoom { get; private set; }
+    public bool Victory { get; private set; }
+
+    IRoomResettable Knight => knight != null ? knight.GetComponent<IRoomResettable>() : null;
+
+    void Awake()
+    {
+        Instance = this;
+    }
+
+    void Start()
+    {
+        BeginDungeon();
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
+    /// <summary>Lock every room, then open Room 1.</summary>
+    public void BeginDungeon()
+    {
+        Instance = this;
+        Victory = false;
+        CurrentRoom = null;
+
+        foreach (RoomController room in rooms) room.Lock();
+        if (rooms.Length > 0) rooms[0].Unlock();
+    }
+
+    // ---------- Called by RoomController ----------
+
+    /// <summary>The knight entered a room: remember their state and recharge skills.</summary>
+    public void RoomStarted(RoomController room)
+    {
+        CurrentRoom = room;
+        if (Knight != null)
+        {
+            Knight.SaveState();
+            Knight.OnRoomStarted();
+        }
+    }
+
+    /// <summary>A boss died: unlock the next room, or win if it was the last one.</summary>
+    public void RoomCleared(RoomController room)
+    {
+        CurrentRoom = null;
+
+        int index = Array.IndexOf(rooms, room);
+        if (index == rooms.Length - 1)
+        {
+            Victory = true;
+            Debug.Log("Victory! The final boss is defeated.");
+        }
+        else
+        {
+            rooms[index + 1].Unlock();
+        }
+    }
+
+    // ---------- Called by the knight ----------
+
+    /// <summary>Game over for this room: put the knight back and restart the room.</summary>
+    public void KnightDied()
+    {
+        // Dying outside a fight (for example in a corridor) restarts nothing.
+        if (CurrentRoom == null || CurrentRoom.State != RoomState.Active) return;
+
+        Debug.Log("Game over - restarting room " + CurrentRoom.roomNumber);
+        if (Knight != null)
+        {
+            Knight.RestoreState();
+            Knight.OnRoomStarted();
+        }
+        CurrentRoom.RestartRoom();
+    }
+}
