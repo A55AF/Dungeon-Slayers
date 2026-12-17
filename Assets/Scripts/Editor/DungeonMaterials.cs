@@ -45,6 +45,7 @@ public static class DungeonMaterials
     public static Material Wood => Tiled("Wood", planks, Color.white, 1f, 1f);
 
     public static Material Iron => Plain("Iron", new Color(0.18f, 0.18f, 0.2f), 0.85f, 0.45f);
+    public static Material Steel => Plain("Steel", new Color(0.8f, 0.82f, 0.85f), 0.9f, 0.8f);
     public static Material Gold => Plain("Gold", new Color(0.8f, 0.62f, 0.2f), 0.9f, 0.6f);
     public static Material Rubble => Plain("Rubble", new Color(0.38f, 0.36f, 0.33f), 0f, 0.1f);
     public static Material RedCloth => Plain("RedCloth", new Color(0.45f, 0.06f, 0.06f), 0f, 0.2f);

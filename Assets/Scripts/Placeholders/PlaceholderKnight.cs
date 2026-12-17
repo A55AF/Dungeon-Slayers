@@ -21,6 +21,7 @@ public class PlaceholderKnight : MonoBehaviour, IRoomResettable
     public float Hp { get; private set; }
 
     CharacterController controller;
+    Animator animator; // on the character model, if there is one
     float verticalSpeed;
     float nextAttackTime;
 
@@ -32,6 +33,7 @@ public class PlaceholderKnight : MonoBehaviour, IRoomResettable
     void Awake()
     {
         controller = GetComponent<CharacterController>();
+        animator = GetComponentInChildren<Animator>();
         Hp = maxHp;
     }
 
@@ -52,6 +54,7 @@ public class PlaceholderKnight : MonoBehaviour, IRoomResettable
         if (direction.sqrMagnitude > 1f) direction.Normalize();
 
         if (direction.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(direction);
+        if (animator != null) animator.SetFloat("Speed", direction.magnitude); // idle or run
 
         verticalSpeed = controller.isGrounded ? -1f : verticalSpeed - 20f * Time.deltaTime;
         controller.Move((direction * moveSpeed + Vector3.up * verticalSpeed) * Time.deltaTime);
@@ -60,6 +63,7 @@ public class PlaceholderKnight : MonoBehaviour, IRoomResettable
     void Attack()
     {
         nextAttackTime = Time.time + attackCooldown;
+        if (animator != null) animator.SetTrigger("Attack");
 
         // Hit the nearest enemy within range.
         PlaceholderEnemy nearest = null;

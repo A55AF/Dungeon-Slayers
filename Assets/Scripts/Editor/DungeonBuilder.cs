@@ -69,15 +69,16 @@ public static class DungeonBuilder
             if (!isLast) BuildCorridor(dungeonRoot, "Corridor " + (i + 1) + "-" + (i + 2), centerZ + RoomSize / 2f);
         }
 
-        // Knight in the starter room, near its south wall.
+        // Knight in the starter room, between the back wall and the middle.
         GameObject knight = GameObject.CreatePrimitive(PrimitiveType.Capsule);
         knight.name = "Knight (Placeholder)";
         knight.tag = "Player";
-        knight.transform.position = new Vector3(0f, 1.1f, starterCenterZ - StarterRoomSize / 2f + 3f);
+        knight.transform.position = new Vector3(0f, 1.1f, starterCenterZ - 2.5f);
         Object.DestroyImmediate(knight.GetComponent<CapsuleCollider>());
         knight.AddComponent<CharacterController>();
         PlaceholderKnight knightScript = knight.AddComponent<PlaceholderKnight>();
         knight.GetComponent<Renderer>().sharedMaterial = DungeonMaterials.Knight;
+        KnightSetup.AddModel(knight); // Rengoku with a sword, if the model is in the project
 
         // Dungeon manager.
         DungeonManager manager = new GameObject("DungeonManager").AddComponent<DungeonManager>();
