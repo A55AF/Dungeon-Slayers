@@ -8,15 +8,23 @@ using UnityEngine;
 ///   3. call DungeonManager.Instance.KnightDied() when HP reaches 0
 ///
 /// Controls: WASD move, Space attack, K kill yourself (to test restarting).
+///
+/// Attacking: the knight turns to the closest enemy, swings, and the enemies in front of him
+/// take damage at the moment the blade passes (not when the key is pressed).
 /// </summary>
 [RequireComponent(typeof(CharacterController))]
 public class PlaceholderKnight : MonoBehaviour, IRoomResettable
 {
     public float moveSpeed = 6f;
     public float maxHp = 100f;
-    public float attackRange = 2.5f;
+    public float attackRange = 3f;
     public float attackDamage = 10f;
-    public float attackCooldown = 0.5f;
+    public float attackSpeed = 1.8f;  // how fast the slash plays; 1 = the animation's normal speed
+    public float attackAngle = 75f;   // enemies up to this many degrees left/right of the knight get hit
+
+    // Timings of the great-sword slash animation at normal speed (measured in the animation).
+    const float SwingLength = 1.25f;  // the whole slash
+    const float HitTime = 0.6f;       // when the blade passes in front of the knight
 
     public float Hp { get; private set; }
 
@@ -24,6 +32,8 @@ public class PlaceholderKnight : MonoBehaviour, IRoomResettable
     Animator animator; // on the character model, if there is one
     float verticalSpeed;
     float nextAttackTime;
+    bool hitPending;      // a swing has started and its hit has not landed yet
+    float hitAt;          // when that hit lands
 
     // What SaveState() remembered when the knight entered the room.
     Vector3 savedPosition;
@@ -41,6 +51,11 @@ public class PlaceholderKnight : MonoBehaviour, IRoomResettable
     {
         Move();
         if (Input.GetKeyDown(KeyCode.Space) && Time.time >= nextAttackTime) Attack();
+        if (hitPending && Time.time >= hitAt)
+        {
+            hitPending = false;
+            HitEnemiesInFront();
+        }
         if (Input.GetKeyDown(KeyCode.K)) TakeDamage(Hp);
     }
 
@@ -60,12 +75,15 @@ public class PlaceholderKnight : MonoBehaviour, IRoomResettable
         controller.Move((direction * moveSpeed + Vector3.up * verticalSpeed) * Time.deltaTime);
     }
 
+    /// <summary>Starts a swing. The damage comes later, in HitEnemiesInFront().</summary>
     void Attack()
     {
-        nextAttackTime = Time.time + attackCooldown;
-        if (animator != null) animator.SetTrigger("Attack");
+        // A faster attackSpeed makes the whole swing shorter.
+        nextAttackTime = Time.time + SwingLength * 0.85f / attackSpeed;
+        hitAt = Time.time + HitTime / attackSpeed;
+        hitPending = true;
 
-        // Hit the nearest enemy within range.
+        // Turn to the closest enemy in reach so the swing does not miss.
         PlaceholderEnemy nearest = null;
         float nearestDistance = attackRange;
         foreach (PlaceholderEnemy enemy in FindObjectsOfType<PlaceholderEnemy>())
@@ -77,7 +95,29 @@ public class PlaceholderKnight : MonoBehaviour, IRoomResettable
                 nearestDistance = distance;
             }
         }
-        if (nearest != null) nearest.TakeDamage(attackDamage);
+        if (nearest != null)
+        {
+            Vector3 toEnemy = Vector3.ProjectOnPlane(nearest.transform.position - transform.position, Vector3.up);
+            if (toEnemy.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(toEnemy);
+        }
+
+        if (animator != null)
+        {
+            animator.SetFloat("AttackSpeed", attackSpeed);
+            animator.SetTrigger("Attack");
+        }
+    }
+
+    /// <summary>The blade is passing now: every enemy in reach and in front gets hit.</summary>
+    void HitEnemiesInFront()
+    {
+        foreach (PlaceholderEnemy enemy in FindObjectsOfType<PlaceholderEnemy>())
+        {
+            Vector3 toEnemy = Vector3.ProjectOnPlane(enemy.transform.position - transform.position, Vector3.up);
+            bool inReach = toEnemy.magnitude <= attackRange;
+            bool inFront = Vector3.Angle(transform.forward, toEnemy) <= attackAngle;
+            if (inReach && inFront) enemy.TakeDamage(attackDamage);
+        }
     }
 
     public void TakeDamage(float amount)

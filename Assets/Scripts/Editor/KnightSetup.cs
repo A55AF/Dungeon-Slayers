@@ -55,6 +55,7 @@ public static class KnightSetup
     /// <summary>
     /// Idle  --(Speed &gt; 0.1)--&gt; Run  --(Speed &lt; 0.1)--&gt; Idle
     /// Any state --(Attack trigger)--&gt; Attack --(when finished)--&gt; Idle
+    /// The Attack state plays at the speed in the "AttackSpeed" parameter.
     /// </summary>
     static AnimatorController BuildController()
     {
@@ -62,6 +63,10 @@ public static class KnightSetup
         AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
         controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
         controller.AddParameter("Attack", AnimatorControllerParameterType.Trigger);
+        controller.AddParameter(new AnimatorControllerParameter
+        {
+            name = "AttackSpeed", type = AnimatorControllerParameterType.Float, defaultFloat = 1f
+        });
 
         AnimatorStateMachine states = controller.layers[0].stateMachine;
         AnimatorState idle = states.AddState("Idle");
@@ -70,6 +75,9 @@ public static class KnightSetup
         run.motion = LoadClip("GreatSword_Run");
         AnimatorState attack = states.AddState("Attack");
         attack.motion = LoadClip("GreatSword_Attack");
+        // The knight script sets how fast the slash plays (its attackSpeed).
+        attack.speedParameter = "AttackSpeed";
+        attack.speedParameterActive = true;
         states.defaultState = idle;
 
         AnimatorStateTransition toRun = idle.AddTransition(run);
