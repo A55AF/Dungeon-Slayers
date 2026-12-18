@@ -8,7 +8,9 @@ public class DungeonEnemy : MonoBehaviour, IDamageable
     public string enemyName = "Skeleton";
     public float maxHp = 30f;
     public float damage = 5f;
-    public float timeBetweenAttacks = 1.5f;
+    public float timeBetweenAttacks = 1.7f;
+    public float attackHitDelay = 0.60f;
+    public float attackDuration = 1.55f;
     public float moveSpeed = 2.5f;
     public float attackRange = 1.8f;
     public float surfaceRadius = 0.5f;
@@ -18,14 +20,15 @@ public class DungeonEnemy : MonoBehaviour, IDamageable
     public Transform Transform => transform;
     public float SurfaceRadius => surfaceRadius;
 
-    float hp, effectiveMaxHp, nextAttackTime, stunTimer, hitFlashTimer, deathTimer;
-    bool dying, canAnimate;
+    float hp, effectiveMaxHp, nextAttackTime, stunTimer, hitFlashTimer, deathTimer, attackTimer;
+    bool dying, canAnimate, isAttacking, hitDone;
     RoomEnemy roomEnemy;
     Animator animator;
     KnightStats rengokuStats;
     PlaceholderKnight placeholderKnight;
     Renderer[] renderers;
     Color[] baseColors;
+    GUIStyle hpStyle;
 
     void Start()
     {
@@ -88,6 +91,23 @@ public class DungeonEnemy : MonoBehaviour, IDamageable
         if (toTarget.sqrMagnitude > 0.001f)
             transform.rotation = Quaternion.LookRotation(toTarget);
 
+        if (isAttacking)
+        {
+            if (canAnimate) animator.SetBool("IsMoving", false);
+            attackTimer += Time.deltaTime;
+            if (!hitDone && attackTimer >= attackHitDelay)
+            {
+                hitDone = true;
+                if (toTarget.magnitude <= attackRange + 0.35f)
+                {
+                    if (rengokuStats != null) rengokuStats.TakeDamage(damage);
+                    else if (placeholderKnight != null) placeholderKnight.TakeDamage(damage);
+                }
+            }
+            if (attackTimer >= attackDuration) isAttacking = false;
+            return;
+        }
+
         if (toTarget.magnitude > attackRange)
         {
             transform.position += toTarget.normalized * moveSpeed * Time.deltaTime;
@@ -99,9 +119,10 @@ public class DungeonEnemy : MonoBehaviour, IDamageable
             if (Time.time >= nextAttackTime)
             {
                 nextAttackTime = Time.time + timeBetweenAttacks;
+                isAttacking = true;
+                hitDone = false;
+                attackTimer = 0f;
                 if (canAnimate) animator.SetTrigger("Attack");
-                if (rengokuStats != null) rengokuStats.TakeDamage(damage);
-                else if (placeholderKnight != null) placeholderKnight.TakeDamage(damage);
             }
         }
     }
@@ -126,7 +147,7 @@ public class DungeonEnemy : MonoBehaviour, IDamageable
             }
             else roomEnemy.Die();
         }
-        else if (canAnimate)
+        else if (canAnimate && !isAttacking)
         {
             animator.SetTrigger("Hit");
         }
@@ -135,6 +156,7 @@ public class DungeonEnemy : MonoBehaviour, IDamageable
     public void ApplyStun(float duration)
     {
         if (!IsAlive) return;
+        isAttacking = false;
         stunTimer = Mathf.Max(stunTimer, duration);
         SetTint(new Color(0.25f, 0.8f, 1f));
     }
@@ -153,9 +175,23 @@ public class DungeonEnemy : MonoBehaviour, IDamageable
         Vector3 sp = Camera.main.WorldToScreenPoint(transform.position + Vector3.up * (surfaceRadius * 2f + 1.1f));
         if (sp.z <= 0f || sp.z > 28f) return;
 
-        string status = stunTimer > 0f ? $"STUNNED ({stunTimer:0.0}s)" : $"{Mathf.CeilToInt(hp)}/{Mathf.CeilToInt(effectiveMaxHp)} HP";
-        GUI.color = stunTimer > 0f ? Color.cyan : Color.white;
-        GUI.Box(new Rect(sp.x - 65f, Screen.height - sp.y - 24f, 130f, 36f), $"{enemyName}\n{status}");
+        if (hpStyle == null)
+        {
+            hpStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 11, fontStyle = FontStyle.Bold };
+            hpStyle.normal.textColor = Color.white;
+        }
+
+        float w = (roomEnemy != null && roomEnemy.IsBoss) ? 120f : 84f;
+        float h = 16f;
+        float x = sp.x - w * 0.5f;
+        float y = Screen.height - sp.y - h;
+        float pct = effectiveMaxHp > 0f ? Mathf.Clamp01(hp / effectiveMaxHp) : 0f;
+
+        GUI.color = new Color(0.18f, 0.18f, 0.2f);
+        GUI.DrawTexture(new Rect(x, y, w, h), Texture2D.whiteTexture);
+        GUI.color = new Color(0.88f, 0.18f, 0.14f);
+        GUI.DrawTexture(new Rect(x, y, w * pct, h), Texture2D.whiteTexture);
         GUI.color = Color.white;
+        GUI.Label(new Rect(x, y, w, h), $"{Mathf.CeilToInt(hp)}", hpStyle);
     }
 }

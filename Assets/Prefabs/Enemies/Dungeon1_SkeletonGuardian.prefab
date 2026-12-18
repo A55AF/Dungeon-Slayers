@@ -886,7 +886,9 @@ MonoBehaviour:
   enemyName: Skeleton Guardian
   maxHp: 30
   damage: 5
-  timeBetweenAttacks: 1.5
+  timeBetweenAttacks: 1.7
+  attackHitDelay: 0.6
+  attackDuration: 1.55
   moveSpeed: 2.5
   attackRange: 1.8
   surfaceRadius: 0.5

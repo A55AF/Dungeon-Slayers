@@ -77,6 +77,8 @@ MonoBehaviour:
   maxHp: 150
   damage: 15
   timeBetweenAttacks: 2
+  attackHitDelay: 0.6
+  attackDuration: 1.55
   moveSpeed: 2.5
   attackRange: 2.4
   surfaceRadius: 0.85
