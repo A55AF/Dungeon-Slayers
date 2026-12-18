@@ -29,14 +29,17 @@ public static class DungeonBuilder
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
         DungeonMaterials.Prepare();
-        GameObject monsterPrefab = CreateEnemyPrefab("PlaceholderMonster", DungeonMaterials.Monster, 1f, 30f, 5f, 1.5f);
-        GameObject bossPrefab = CreateEnemyPrefab("PlaceholderBoss", DungeonMaterials.Boss, 1.8f, 150f, 15f, 2f);
+        GameObject monsterPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Enemies/Dungeon1_SkeletonGuardian.prefab");
+        if (monsterPrefab == null) monsterPrefab = CreateEnemyPrefab("PlaceholderMonster", DungeonMaterials.Monster, 1f, 30f, 5f, 1.5f);
+        GameObject monsterPrefab2 = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Enemies/Dungeon2_SkeletonRaider.prefab");
+        GameObject bossPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Enemies/Boss.prefab");
+        if (bossPrefab == null) bossPrefab = CreateEnemyPrefab("PlaceholderBoss", DungeonMaterials.Boss, 1.8f, 150f, 15f, 2f);
 
         EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
         SetUpDarkAtmosphere();
 
         // The first dungeon. A new random layout every time the menu is used.
-        DungeonGenerator.Result dungeon = DungeonGenerator.Build(1, System.Environment.TickCount, monsterPrefab, bossPrefab);
+        DungeonGenerator.Result dungeon = DungeonGenerator.Build(1, System.Environment.TickCount, monsterPrefab, bossPrefab, monsterPrefab2);
         Vector3 spawn = DungeonGenerator.KnightSpawn;
 
         // Knight in the starter room, between the back wall and the middle.
@@ -50,6 +53,7 @@ public static class DungeonBuilder
         // Builds the next dungeon when the final boss dies.
         DungeonGenerator generator = manager.gameObject.AddComponent<DungeonGenerator>();
         generator.monsterPrefab = monsterPrefab;
+        generator.monsterPrefab2 = monsterPrefab2;
         generator.bossPrefab = bossPrefab;
         generator.currentDungeon = dungeon.root;
 

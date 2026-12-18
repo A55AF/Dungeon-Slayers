@@ -24,8 +24,9 @@ public class DungeonGenerator : MonoBehaviour
 {
     public enum Side { North, East, South, West }
 
-    [Tooltip("Enemies for the rooms (the placeholder prefabs for now).")]
+    [Tooltip("Enemies for the rooms.")]
     public GameObject monsterPrefab;
+    public GameObject monsterPrefab2;
     public GameObject bossPrefab;
 
     [Tooltip("The dungeon that is in the scene now. It is deleted when the next one is built.")]
@@ -79,7 +80,7 @@ public class DungeonGenerator : MonoBehaviour
         int level = manager.Level + 1;
         if (currentDungeon != null) Destroy(currentDungeon.gameObject);
         DungeonMaterials.Prepare();
-        Result next = Build(level, Random.Range(0, int.MaxValue), monsterPrefab, bossPrefab);
+        Result next = Build(level, Random.Range(0, int.MaxValue), monsterPrefab, bossPrefab, monsterPrefab2);
         currentDungeon = next.root;
 
         Teleport(manager.knight, KnightSpawn + Vector3.up * knightHeight);
@@ -115,7 +116,7 @@ public class DungeonGenerator : MonoBehaviour
     /// Builds a whole dungeon. The starter room is always at (0, 0, 0) and the path starts north.
     /// The same seed always gives the same layout. Call DungeonMaterials.Prepare() first.
     /// </summary>
-    public static Result Build(int level, int seed, GameObject monsterPrefab, GameObject bossPrefab)
+    public static Result Build(int level, int seed, GameObject monsterPrefab, GameObject bossPrefab, GameObject monsterPrefab2 = null)
     {
         var random = new System.Random(seed);
         Transform root = new GameObject("Dungeon " + level).transform;
@@ -134,7 +135,7 @@ public class DungeonGenerator : MonoBehaviour
 
             bool isLast = i == roomCount - 1;
             Side exit = isLast ? Side.South : PickExit(heading, random); // South = no exit
-            rooms[i] = BuildRoom(root, i + 1, center, heading, exit, isLast, level, random, monsterPrefab, bossPrefab);
+            rooms[i] = BuildRoom(root, i + 1, center, heading, exit, isLast, level, random, monsterPrefab, bossPrefab, monsterPrefab2);
 
             heading = Turn(heading, exit);
             doorway = center + heading * (RoomSize / 2f);
@@ -161,7 +162,7 @@ public class DungeonGenerator : MonoBehaviour
 
     static RoomController BuildRoom(Transform parent, int number, Vector3 center, Vector3 heading, Side exit,
                                     bool isLast, int level, System.Random random,
-                                    GameObject monsterPrefab, GameObject bossPrefab)
+                                    GameObject monsterPrefab, GameObject bossPrefab, GameObject monsterPrefab2)
     {
         // The room is turned so the knight always comes in through its south side.
         Transform room = Empty(parent, "Room " + number, center);
@@ -177,14 +178,14 @@ public class DungeonGenerator : MonoBehaviour
         Transform spawns = Empty(room, "Spawn Points", Vector3.zero);
         Vector3[] monsterPositions =
         {
-            new Vector3(-7f, 1.1f, 6f), new Vector3(7f, 1.1f, 6f), new Vector3(0f, 1.1f, 9f),
-            new Vector3(-8f, 1.1f, -2f), new Vector3(8f, 1.1f, -2f), new Vector3(-4f, 1.1f, 3f),
-            new Vector3(4f, 1.1f, 3f), new Vector3(0f, 1.1f, 5f)
+            new Vector3(-7f, 0f, 6f), new Vector3(7f, 0f, 6f), new Vector3(0f, 0f, 9f),
+            new Vector3(-8f, 0f, -2f), new Vector3(8f, 0f, -2f), new Vector3(-4f, 0f, 3f),
+            new Vector3(4f, 0f, 3f), new Vector3(0f, 0f, 5f)
         };
         var monsterPoints = new Transform[monsterPositions.Length];
         for (int i = 0; i < monsterPositions.Length; i++)
             monsterPoints[i] = Empty(spawns, "Monster Spawn " + (i + 1), monsterPositions[i]);
-        Transform bossPoint = Empty(spawns, "Boss Spawn", new Vector3(0f, 1.9f, 6f));
+        Transform bossPoint = Empty(spawns, "Boss Spawn", new Vector3(0f, 0f, 6f));
 
         // Entry trigger: a box covering the room, starting 3 m past the doorway.
         Transform triggerObject = Empty(room, "Entry Trigger", new Vector3(0f, 2f, 1.5f));
@@ -198,6 +199,7 @@ public class DungeonGenerator : MonoBehaviour
         controller.waves = isLast ? new int[0] : MonsterWaves(level, random); // last room: only the boss
         controller.hasBoss = isLast;
         controller.monsterPrefab = monsterPrefab;
+        controller.monsterPrefab2 = monsterPrefab2;
         controller.bossPrefab = bossPrefab;
         controller.monsterSpawnPoints = monsterPoints;
         controller.bossSpawnPoint = bossPoint;

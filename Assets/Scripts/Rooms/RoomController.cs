@@ -34,6 +34,7 @@ public class RoomController : MonoBehaviour
 
     [Header("Enemies")]
     public GameObject monsterPrefab;
+    public GameObject monsterPrefab2;
     public GameObject bossPrefab;
     public Transform[] monsterSpawnPoints;
     public Transform bossSpawnPoint;
@@ -149,7 +150,8 @@ public class RoomController : MonoBehaviour
         {
             // Go around the spawn points: 0, 1, 2, ... then back to 0.
             Transform point = monsterSpawnPoints[i % monsterSpawnPoints.Length];
-            Spawn(monsterPrefab, point, false);
+            GameObject prefab = (monsterPrefab2 != null && Random.value < 0.5f) ? monsterPrefab2 : monsterPrefab;
+            Spawn(prefab, point, false);
         }
     }
 
